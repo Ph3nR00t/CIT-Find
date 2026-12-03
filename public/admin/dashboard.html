@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - CIT-FIND</title>
+    <link href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="/admin/admin.css">
+    <link rel="icon" href="./logo.ico" type="image/x-icon">
+</head>
+<body>
+    <div class="admin-container">
+        <div class="sidebar">
+            <h2>CIT-FIND</h2>
+            <a href="/admin/dashboard.html" class="active"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+            <a href="/admin/manage_items.html"><i class="fas fa-box"></i> Manage Items</a>
+            <a href="/admin/manage_claims.html"><i class="fas fa-clipboard-list"></i> Manage Claims</a>
+            <a href="/admin/manage_users.html"><i class="fas fa-users"></i> Manage Users</a>
+            <a href="/index.html"><i class="fas fa-home"></i> Back to Site</a>
+            <a href="#" onclick="logoutUser(); return false;"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </div>
+        <div class="content">
+            <div class="header">
+                <h1><i class="fas fa-tachometer-alt" style="color:#800000; margin-right:10px;"></i> Dashboard</h1>
+                <div id="adminName"><i class="fas fa-user-circle"></i> Loading...</div>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-card"><h3 id="total_items">-</h3><p>Total Items</p></div>
+                <div class="stat-card"><h3 id="lost_items">-</h3><p>Lost Items</p></div>
+                <div class="stat-card"><h3 id="found_items">-</h3><p>Found Items</p></div>
+                <div class="stat-card"><h3 id="pending_claims">-</h3><p>Pending Claims</p></div>
+                <div class="stat-card"><h3 id="approved_claims">-</h3><p>Approved Claims</p></div>
+                <div class="stat-card"><h3 id="total_users">-</h3><p>Total Users</p></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/common.js"></script>
+    <script>
+        (async () => {
+            const user = await requireAuth({ adminOnly: true });
+            if (!user) return;
+            document.getElementById('adminName').innerHTML = `<i class="fas fa-user-circle"></i> ${escapeHtml(user.fullname)}`;
+
+            const res = await fetch('/api/admin?resource=stats', { credentials: 'same-origin' });
+            if (res.ok) {
+                const stats = await res.json();
+                for (const key of ['total_items', 'lost_items', 'found_items', 'pending_claims', 'approved_claims', 'total_users']) {
+                    document.getElementById(key).textContent = stats[key] ?? 0;
+                }
+            }
+        })();
+    </script>
+</body>
+</html>

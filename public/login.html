@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - CIT-FIND</title>
+    <link href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="/style.css">
+    <link rel="icon" href="logo.ico" type="image/x-icon">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'PT Sans', sans-serif;
+            background: linear-gradient(135deg, #800000 0%, #4a0000 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .auth-container { width: 100%; max-width: 450px; padding: 20px; }
+        .auth-card {
+            background: white;
+            border-radius: 16px;
+            padding: 40px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        .auth-header { text-align: center; margin-bottom: 30px; }
+        .auth-header h1 { color: #800000; font-size: 32px; margin-bottom: 10px; }
+        .auth-header p { color: #666; }
+        .form-group {
+            display: flex;
+            align-items: center;
+            background: #f5f5f5;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            padding: 0 15px;
+        }
+        .form-group i { color: #800000; width: 20px; }
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            background: transparent;
+            outline: none;
+            font-size: 14px;
+        }
+        .btn-auth {
+            width: 100%;
+            padding: 12px;
+            background: #800000;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .btn-auth:hover { background: #600000; }
+        .btn-auth:disabled { opacity: 0.7; cursor: not-allowed; }
+        .auth-switch { text-align: center; margin-top: 20px; color: #666; }
+        .auth-switch a { color: #800000; text-decoration: none; }
+        .alert { padding: 12px; border-radius: 8px; margin-bottom: 20px; text-align: center; display: none; }
+        .alert-error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <img src="./cit_logo.png" alt="CIT-FIND Logo" style="width: 10rem; margin-bottom: 30px;">
+                <h1>CIT-FIND</h1>
+                <p>Login to your account</p>
+            </div>
+
+            <div id="alertBox" class="alert"></div>
+
+            <form id="loginForm">
+                <div class="form-group">
+                    <i class="fas fa-envelope"></i>
+                    <input type="email" id="email" name="email" placeholder="Email Address" required>
+                </div>
+                <div class="form-group">
+                    <i class="fas fa-lock"></i>
+                    <input type="password" id="password" name="password" placeholder="Password" required>
+                </div>
+                <button type="submit" id="loginBtn" class="btn-auth">Login</button>
+            </form>
+
+            <p class="auth-switch">Don't have an account? <a href="/register.html">Register here</a></p>
+        </div>
+    </div>
+
+    <script src="/js/common.js"></script>
+    <script>
+        (async () => {
+            const user = await getCurrentUser();
+            if (user) {
+                window.location.href = '/index.html';
+                return;
+            }
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('registered') === '1') {
+                const box = document.getElementById('alertBox');
+                box.className = 'alert alert-success';
+                box.textContent = 'Registration successful! Please login.';
+                box.style.display = 'block';
+            }
+        })();
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const alertBox = document.getElementById('alertBox');
+            const btn = document.getElementById('loginBtn');
+            alertBox.style.display = 'none';
+            btn.disabled = true;
+            btn.textContent = 'Logging in...';
+
+            try {
+                const res = await fetch('/api/auth', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({
+                        action: 'login',
+                        email: document.getElementById('email').value.trim(),
+                        password: document.getElementById('password').value,
+                    }),
+                });
+                const data = await res.json();
+                if (data.success) {
+                    window.location.href = '/index.html';
+                } else {
+                    alertBox.className = 'alert alert-error';
+                    alertBox.textContent = data.message || 'Invalid email or password!';
+                    alertBox.style.display = 'block';
+                }
+            } catch {
+                alertBox.className = 'alert alert-error';
+                alertBox.textContent = 'Network error. Please try again.';
+                alertBox.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Login';
+            }
+        });
+    </script>
+</body>
+</html>

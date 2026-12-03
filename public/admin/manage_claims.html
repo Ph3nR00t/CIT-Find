@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Claims - Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="/admin/admin.css">
+    <link rel="icon" href="./logo.ico" type="image/x-icon">
+</head>
+<body>
+    <div class="admin-container">
+        <div class="sidebar">
+            <h2>CIT-FIND</h2>
+            <a href="/admin/dashboard.html"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+            <a href="/admin/manage_items.html"><i class="fas fa-box"></i> Manage Items</a>
+            <a href="/admin/manage_claims.html" class="active"><i class="fas fa-clipboard-list"></i> Manage Claims</a>
+            <a href="/admin/manage_users.html"><i class="fas fa-users"></i> Manage Users</a>
+            <a href="/index.html"><i class="fas fa-home"></i> Back to Site</a>
+            <a href="#" onclick="logoutUser(); return false;"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </div>
+        <div class="content">
+            <div class="card">
+                <h2><i class="fas fa-clipboard-list"></i> Manage Claims</h2>
+                <div style="overflow-x:auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Item</th>
+                                <th>Claimant</th>
+                                <th class="hide-mobile">Contact</th>
+                                <th class="hide-mobile">Date</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="claimsBody">
+                            <tr><td colspan="7">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="reviewModal" class="modal">
+        <div class="modal-content">
+            <h3><i class="fas fa-gavel"></i> Review Claim</h3>
+            <form id="reviewForm">
+                <input type="hidden" id="claim_id">
+                <input type="hidden" id="status">
+                <label>Admin Notes:</label>
+                <textarea id="admin_notes" rows="3" placeholder="Add any notes about this claim..."></textarea>
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel-review" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="btn-submit-review"><i class="fas fa-check"></i> Submit Review</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/common.js"></script>
+    <script>
+        async function loadClaims() {
+            const res = await fetch('/api/admin?resource=claims', { credentials: 'same-origin' });
+            const claims = await res.json();
+            const tbody = document.getElementById('claimsBody');
+            if (!Array.isArray(claims) || claims.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7">No claims found.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = claims.map(claim => `
+                <tr>
+                    <td>${claim.claim_id}</td>
+                    <td><strong>${escapeHtml(claim.item_name)}</strong></td>
+                    <td>${escapeHtml(claim.claimant_name)}</td>
+                    <td class="hide-mobile">${escapeHtml(claim.claimant_email)}</td>
+                    <td class="hide-mobile">${formatShortDate(claim.claim_date)}</td>
+                    <td><span class="badge-${escapeHtml(claim.status)}">${escapeHtml(claim.status.toUpperCase())}</span></td>
+                    <td>
+                        ${claim.status === 'pending'
+                            ? `<button class="btn-approve" onclick="reviewClaim(${claim.claim_id}, 'approved')"><i class="fas fa-check"></i> Approve</button>
+                               <button class="btn-reject" onclick="reviewClaim(${claim.claim_id}, 'rejected')"><i class="fas fa-times"></i> Reject</button>`
+                            : `<button class="btn-delete" onclick="deleteClaim(${claim.claim_id})"><i class="fas fa-trash"></i> Delete</button>`
+                        }
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function reviewClaim(id, status) {
+            document.getElementById('claim_id').value = id;
+            document.getElementById('status').value = status;
+            document.getElementById('admin_notes').value = '';
+            document.getElementById('reviewModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('reviewModal').classList.remove('active');
+        }
+
+        document.getElementById('reviewModal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+
+        document.getElementById('reviewForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await fetch('/api/admin', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({
+                    action: 'review_claim',
+                    claim_id: Number(document.getElementById('claim_id').value),
+                    status: document.getElementById('status').value,
+                    admin_notes: document.getElementById('admin_notes').value,
+                }),
+            });
+            closeModal();
+            loadClaims();
+        });
+
+        async function deleteClaim(claimId) {
+            if (!confirm('Delete this claim?')) return;
+            await fetch('/api/admin', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({ action: 'delete_claim', claim_id: claimId }),
+            });
+            loadClaims();
+        }
+
+        (async () => {
+            const user = await requireAuth({ adminOnly: true });
+            if (user) loadClaims();
+        })();
+    </script>
+</body>
+</html>

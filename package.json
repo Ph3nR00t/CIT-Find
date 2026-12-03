@@ -1,0 +1,17 @@
+{
+  "name": "cit-find-vercel",
+  "version": "1.0.0",
+  "description": "CIT-FIND Lost and Found web application converted for Vercel + free cloud MySQL",
+  "private": true,
+  
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "busboy": "^1.6.0",
+    "cloudinary": "^2.5.1",
+    "jsonwebtoken": "^9.0.2",
+    "mysql2": "^3.11.5"
+  },
+  "engines": {
+    "node": ">=18.x"
+  }
+}

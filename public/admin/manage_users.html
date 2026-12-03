@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Users - Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="/admin/admin.css">
+    <link rel="icon" href="./logo.ico" type="image/x-icon">
+</head>
+<body>
+    <div class="admin-container">
+        <div class="sidebar">
+            <h2>CIT-FIND</h2>
+            <a href="/admin/dashboard.html"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+            <a href="/admin/manage_items.html"><i class="fas fa-box"></i> Manage Items</a>
+            <a href="/admin/manage_claims.html"><i class="fas fa-clipboard-list"></i> Manage Claims</a>
+            <a href="/admin/manage_users.html" class="active"><i class="fas fa-users"></i> Manage Users</a>
+            <a href="/index.html"><i class="fas fa-home"></i> Back to Site</a>
+            <a href="#" onclick="logoutUser(); return false;"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </div>
+        <div class="content">
+            <div class="card">
+                <h2><i class="fas fa-users"></i> Manage Users</h2>
+                <div style="overflow-x:auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Full Name</th>
+                                <th>Email</th>
+                                <th class="hide-mobile">Contact</th>
+                                <th>Type</th>
+                                <th class="hide-mobile">Joined</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersBody">
+                            <tr><td colspan="7">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/common.js"></script>
+    <script>
+        let currentAdminId = null;
+
+        async function loadUsers() {
+            const res = await fetch('/api/admin?resource=users', { credentials: 'same-origin' });
+            const users = await res.json();
+            const tbody = document.getElementById('usersBody');
+            if (!Array.isArray(users) || users.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7">No users found.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = users.map(u => `
+                <tr>
+                    <td>${u.user_id}</td>
+                    <td><strong>${escapeHtml(u.fullname)}</strong></td>
+                    <td>${escapeHtml(u.email)}</td>
+                    <td class="hide-mobile">${escapeHtml(u.contact_number || 'N/A')}</td>
+                    <td><span class="badge-${escapeHtml(u.user_type)}">${escapeHtml(u.user_type.toUpperCase())}</span></td>
+                    <td class="hide-mobile">${formatShortDate(u.created_at)}</td>
+                    <td>
+                        ${u.user_id !== currentAdminId
+                            ? `${u.user_type === 'user'
+                                ? `<button class="btn-icon btn-make-admin" onclick="setRole(${u.user_id}, 'admin')"><i class="fas fa-user-shield"></i> Make Admin</button>`
+                                : `<button class="btn-icon btn-remove-admin" onclick="setRole(${u.user_id}, 'user')"><i class="fas fa-user-minus"></i> Remove Admin</button>`}
+                               <button class="btn-icon btn-delete-user" onclick="deleteUser(${u.user_id})"><i class="fas fa-trash"></i> Delete</button>`
+                            : '<span class="text-muted"><i class="fas fa-check-circle"></i> Current User</span>'
+                        }
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function setRole(userId, role) {
+            const msg = role === 'admin' ? 'Make this user an admin?' : 'Remove admin privileges from this user?';
+            if (!confirm(msg)) return;
+            await fetch('/api/admin', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({ action: 'set_user_role', user_id: userId, user_type: role }),
+            });
+            loadUsers();
+        }
+
+        async function deleteUser(userId) {
+            if (!confirm('Are you sure you want to delete this user? This action cannot be undone.')) return;
+            await fetch('/api/admin', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({ action: 'delete_user', user_id: userId }),
+            });
+            loadUsers();
+        }
+
+        (async () => {
+            const user = await requireAuth({ adminOnly: true });
+            if (!user) return;
+            currentAdminId = user.user_id;
+            loadUsers();
+        })();
+    </script>
+</body>
+</html>
