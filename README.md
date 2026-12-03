@@ -1,6 +1,6 @@
 # CIT-FIND
 
-CIT-FIND is a public Lost & Found board for the CIT community. Visitors can browse, search, and report lost or found items without creating an account. A hidden, admin-only login gives authorized staff access to the management dashboard.
+CIT-FIND is a public Lost & Found board for the CIT-U community. Visitors can browse, search, and report lost or found items without creating an account. A hidden, admin-only login gives authorized staff access to the management dashboard.
 
 The app is a single Vercel project: static frontend files in `config/public`, serverless API functions in `config/api`, and a MySQL-compatible database with Cloudinary image hosting.
 
@@ -18,7 +18,7 @@ The app is a single Vercel project: static frontend files in `config/public`, se
 - No public registration required
 
 ### Admin
-- Hidden login page at `/admin` (not linked from the public site and marked `noindex`)
+- Login page not linked from the public site
 - Dashboard with item and claim statistics
 - Manage item status and delete items
 - Review, approve, reject, or delete claims
@@ -51,8 +51,6 @@ No. This is intentionally a single project:
 
 ## Project Structure
 
-The repository root is intentionally minimal. All deployable application files live in `config/`.
-
 ```text
 README.md
 config/
@@ -82,7 +80,3 @@ config/
     cit_logo.png
     logo.ico
 ```
-
-> **Important:** Vercel must be configured with **Root Directory = `config`**. Without that setting, Vercel will look for `package.json` and `api/` in the repository root and the deployment will fail.
-
----
