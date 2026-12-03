@@ -18,8 +18,16 @@ function getPool() {
       waitForConnections: true,
       connectionLimit: 5,
       queueLimit: 0,
-      timezone: '+08:00',
+      // Store and read timestamps in UTC. The frontend converts them to the
+      // visitor's local time, so hard-coding a server offset causes wrong
+      // "x minutes ago" values.
+      timezone: 'Z',
       ssl: useSsl ? { minVersion: 'TLSv1.2', rejectUnauthorized: true } : undefined,
+    });
+
+    // Make the UTC assumption explicit on every pooled connection.
+    pool.on('connection', (connection) => {
+      connection.query("SET time_zone = '+00:00'");
     });
   }
   return pool;
