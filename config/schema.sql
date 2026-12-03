@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS users (
 
 CREATE TABLE IF NOT EXISTS items (
   item_id INT AUTO_INCREMENT PRIMARY KEY,
+  -- NULL for public/anonymous reports (no account required)
   user_id INT NULL,
   item_name VARCHAR(200) NOT NULL,
   description TEXT NOT NULL,
@@ -46,3 +47,14 @@ CREATE TABLE IF NOT EXISTS claims (
   CONSTRAINT fk_claims_claimant FOREIGN KEY (claimant_id) REFERENCES users(user_id) ON DELETE SET NULL,
   CONSTRAINT fk_claims_reviewer FOREIGN KEY (reviewed_by) REFERENCES users(user_id) ON DELETE SET NULL
 );
+
+-- ---------------------------------------------------------------------------
+-- Admin account (required)
+-- Public users do not need accounts. Only user_type = 'admin' can sign in.
+--
+-- 1. Generate a bcrypt password hash:
+--      node -e "console.log(require('bcryptjs').hashSync('ChooseAStrongPassword', 10))"
+-- 2. Copy the generated hash into the INSERT below and run it once.
+-- ---------------------------------------------------------------------------
+-- INSERT INTO users (fullname, email, password, user_type, is_verified)
+-- VALUES ('CIT-FIND Admin', 'admin@cit.edu', '<BCRYPT_HASH>', 'admin', 1);

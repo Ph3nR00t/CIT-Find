@@ -3,7 +3,6 @@ const {
   getSessionUser,
   setSessionCookie,
   clearSessionCookie,
-  hashPassword,
   verifyPassword,
   sendJson,
 } = require('./_lib/auth');
@@ -63,33 +62,20 @@ module.exports = async function handler(req, res) {
         return sendJson(res, 401, { success: false, message: 'Invalid email or password!' });
       }
 
+      if (user.user_type !== 'admin') {
+        return sendJson(res, 403, { success: false, message: 'Only admin accounts can sign in.' });
+      }
+
       await pool.execute('UPDATE users SET last_login = NOW() WHERE user_id = ?', [user.user_id]);
       const sessionUser = setSessionCookie(res, user);
       return sendJson(res, 200, { success: true, user: sessionUser });
     }
 
     if (action === 'register') {
-      const fullname = String(body.fullname || '').trim();
-      const email = String(body.email || '').trim();
-      const password = String(body.password || '');
-      const contact = String(body.contact || '').trim();
-
-      if (!fullname || !email || !password) {
-        return sendJson(res, 400, { success: false, message: 'Full name, email, and password are required' });
-      }
-
-      const [existing] = await pool.execute('SELECT user_id FROM users WHERE email = ? LIMIT 1', [email]);
-      if (existing.length > 0) {
-        return sendJson(res, 409, { success: false, message: 'Email already registered!' });
-      }
-
-      const hashed = await hashPassword(password);
-      await pool.execute(
-        "INSERT INTO users (fullname, email, password, contact_number, user_type, is_verified) VALUES (?, ?, ?, ?, 'user', 1)",
-        [fullname, email, hashed, contact]
-      );
-
-      return sendJson(res, 201, { success: true, message: 'Registration successful! Please login.' });
+      return sendJson(res, 403, {
+        success: false,
+        message: 'Public registration is disabled. You can browse and report items without an account.',
+      });
     }
 
     return sendJson(res, 400, { success: false, message: 'Invalid action' });

@@ -16,20 +16,20 @@ async function getCurrentUser() {
   }
 }
 
-async function requireAuth({ adminOnly = false, loginPath = '/login.html' } = {}) {
+async function requireAuth({ adminOnly = false, loginPath = '/admin' } = {}) {
   const user = await getCurrentUser();
   if (!user) {
     window.location.href = loginPath;
     return null;
   }
   if (adminOnly && user.user_type !== 'admin') {
-    window.location.href = '/index.html';
+    window.location.href = '/';
     return null;
   }
   return user;
 }
 
-async function logoutUser(loginPath = '/login.html') {
+async function logoutUser(loginPath = '/admin') {
   try {
     await fetch('/api/auth', {
       method: 'POST',

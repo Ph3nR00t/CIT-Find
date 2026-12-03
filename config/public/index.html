@@ -89,11 +89,11 @@
         .btn-large:hover { background: #600000; }
         .btn-large:disabled { opacity: 0.7; cursor: not-allowed; }
         .navbar { background: white; padding: 15px 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 100; font-family: 'PT Sans', sans-serif; }
-        .navbar-container { max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; }
-        .brand { font-size: 24px; font-weight: bold; color: #800000; text-decoration: none; display: flex; align-items: center; gap: 10px; font-family: 'PT Sans', sans-serif; }
-        .right-section { display: flex; align-items: center; gap: 15px; flex-wrap: wrap; }
-        .search-container { display: flex; gap: 5px; }
-        .search-input { padding: 8px 15px; border: 1px solid #ddd; border-radius: 25px; font-size: 14px; outline: none; width: 200px; font-family: 'PT Sans', sans-serif; }
+        .navbar-container { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 15px; }
+        .brand { font-size: 24px; font-weight: bold; color: #800000; text-decoration: none; display: flex; align-items: center; gap: 10px; font-family: 'PT Sans', sans-serif; justify-self: start; }
+        .right-section { display: flex; align-items: center; justify-content: flex-end; gap: 15px; flex-wrap: wrap; justify-self: end; }
+        .search-container { display: flex; gap: 5px; justify-self: center; }
+        .search-input { padding: 8px 15px; border: 1px solid #ddd; border-radius: 25px; font-size: 14px; outline: none; width: 320px; font-family: 'PT Sans', sans-serif; }
         .search-input:focus { border-color: #800000; }
         .btn-search { padding: 8px 15px; background: #800000; color: white; border: none; border-radius: 25px; cursor: pointer; font-family: 'PT Sans', sans-serif; }
         .user-menu { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -106,10 +106,11 @@
         .btn-submit:hover { background: #600000; }
         .main-content { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
         @media (max-width: 768px) {
-            .navbar-container { flex-direction: column; align-items: stretch; }
-            .right-section { flex-direction: column; align-items: stretch; }
+            .navbar-container { grid-template-columns: 1fr; justify-items: center; }
+            .brand { justify-self: center; }
+            .right-section { justify-self: center; flex-direction: row; justify-content: center; }
             .search-container { width: 100%; }
-            .search-input { width: 100%; }
+            .search-input { width: 100%; flex: 1; }
             .user-menu { justify-content: center; }
             .details-image { height: 200px; }
             .details-image-placeholder { height: 200px; font-size: 60px; }
@@ -119,21 +120,21 @@
 <body>
     <nav class="navbar">
         <div class="navbar-container">
-            <a href="/index.html" class="brand">
+            <a href="/" class="brand">
                 <img src="./cit_logo.png" alt="CIT-FIND Logo" style="width: 2em; margin-bottom: 5px;">
                 <span>CIT-FIND</span>
             </a>
+            <div class="search-container">
+                <input type="text" id="searchInput" class="search-input" placeholder="Search items...">
+                <button class="btn btn-search" onclick="searchItems()"><i class="fas fa-search"></i></button>
+            </div>
             <div class="right-section">
-                <div class="search-container">
-                    <input type="text" id="searchInput" class="search-input" placeholder="Search items...">
-                    <button class="btn btn-search" onclick="searchItems()"><i class="fas fa-search"></i></button>
-                </div>
-                <div class="user-menu">
-                    <span id="userFullname"><i class="fas fa-user-circle"></i> Loading...</span>
-                    <a href="/admin/dashboard.html" id="adminLink" class="btn-admin" style="display:none;"><i class="fas fa-cog"></i> Admin</a>
+                <div class="user-menu" id="userMenu" style="display:none;">
+                    <span id="userFullname"></span>
+                    <a href="/admin/dashboard" id="adminLink" class="btn-admin" style="display:none;"><i class="fas fa-cog"></i> Admin</a>
                     <button type="button" class="btn-logout" onclick="logoutUser()"><i class="fas fa-sign-out-alt"></i> Logout</button>
-                    <button class="btn btn-submit" onclick="openReportModal()"><i class="fas fa-plus"></i> Report Item</button>
                 </div>
+                <button class="btn btn-submit" onclick="openReportModal()"><i class="fas fa-plus"></i> Report Item</button>
             </div>
         </div>
     </nav>
@@ -419,11 +420,10 @@
 
             try {
                 const response = await fetch('/api/items', { credentials: 'same-origin' });
-                if (response.status === 401) {
-                    window.location.href = '/login.html';
-                    return;
-                }
                 const items = await response.json();
+                if (!response.ok) {
+                    throw new Error(items.message || 'Unable to load items');
+                }
                 loadedItems = Array.isArray(items) ? items : [];
 
                 if (loadedItems.length === 0) {
@@ -494,12 +494,14 @@
         });
 
         (async () => {
-            currentUser = await requireAuth();
-            if (!currentUser) return;
-            document.getElementById('userFullname').innerHTML = `<i class="fas fa-user-circle"></i> ${escapeHtml(currentUser.fullname)}`;
-            document.getElementById('email').value = currentUser.email || '';
-            if (currentUser.user_type === 'admin') {
+            currentUser = await getCurrentUser();
+            if (currentUser && currentUser.user_type === 'admin') {
+                document.getElementById('userFullname').innerHTML = `<i class="fas fa-user-circle"></i> ${escapeHtml(currentUser.fullname)}`;
+                document.getElementById('userMenu').style.display = 'flex';
                 document.getElementById('adminLink').style.display = 'inline-block';
+                document.getElementById('email').value = currentUser.email || '';
+            } else {
+                currentUser = null;
             }
             loadItems();
         })();

@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Register - CIT-FIND</title>
+    <meta name="robots" content="noindex, nofollow">
+    <title>Admin Login - CIT-FIND</title>
     <link href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link rel="stylesheet" href="/style.css">
@@ -69,33 +70,26 @@
     <div class="auth-container">
         <div class="auth-card">
             <div class="auth-header">
-                <h1>Create Account</h1>
-                <p>Join CIT-FIND community</p>
+                <img src="./cit_logo.png" alt="CIT-FIND Logo" style="width: 10rem; margin-bottom: 30px;">
+                <h1>CIT-FIND</h1>
+                <p>Admin sign in</p>
             </div>
 
-            <div id="alertBox" class="alert alert-error"></div>
+            <div id="alertBox" class="alert"></div>
 
-            <form id="registerForm">
-                <div class="form-group">
-                    <i class="fas fa-user"></i>
-                    <input type="text" id="fullname" name="fullname" placeholder="Juan Dela Cruz" required>
-                </div>
+            <form id="loginForm">
                 <div class="form-group">
                     <i class="fas fa-envelope"></i>
-                    <input type="email" id="email" name="email" placeholder="juandela.cruz@email.com" required>
+                    <input type="email" id="email" name="email" placeholder="Email Address" required>
                 </div>
                 <div class="form-group">
                     <i class="fas fa-lock"></i>
-                    <input type="password" id="password" name="password" placeholder="password" required>
+                    <input type="password" id="password" name="password" placeholder="Password" required>
                 </div>
-                <!-- <div class="form-group">
-                    <i class="fas fa-phone"></i>
-                    <input type="text" id="contact" name="contact" placeholder="Contact Number">
-                </div> -->
-                <button type="submit" id="registerBtn" class="btn-auth">Register</button>
+                <button type="submit" id="loginBtn" class="btn-auth">Login</button>
             </form>
 
-            <p class="auth-switch">Already have an account? <a href="/login.html">Login here</a></p>
+            <p class="auth-switch">Only admin accounts can sign in.<br><a href="/">Back to CIT-FIND</a></p>
         </div>
     </div>
 
@@ -103,44 +97,46 @@
     <script>
         (async () => {
             const user = await getCurrentUser();
-            if (user) window.location.href = '/index.html';
+            if (user) {
+                window.location.href = '/';
+                return;
+            }
         })();
 
-        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             const alertBox = document.getElementById('alertBox');
-            const btn = document.getElementById('registerBtn');
+            const btn = document.getElementById('loginBtn');
             alertBox.style.display = 'none';
             btn.disabled = true;
-            btn.textContent = 'Creating account...';
+            btn.textContent = 'Logging in...';
 
             try {
-                const contactInput = document.getElementById('contact');
                 const res = await fetch('/api/auth', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     credentials: 'same-origin',
                     body: JSON.stringify({
-                        action: 'register',
-                        fullname: document.getElementById('fullname').value.trim(),
+                        action: 'login',
                         email: document.getElementById('email').value.trim(),
                         password: document.getElementById('password').value,
-                        contact: contactInput ? contactInput.value.trim() : '',
                     }),
                 });
                 const data = await res.json();
                 if (data.success) {
-                    window.location.href = '/login.html?registered=1';
+                    window.location.href = '/';
                 } else {
-                    alertBox.textContent = data.message || 'Registration failed';
+                    alertBox.className = 'alert alert-error';
+                    alertBox.textContent = data.message || 'Invalid email or password!';
                     alertBox.style.display = 'block';
                 }
             } catch {
+                alertBox.className = 'alert alert-error';
                 alertBox.textContent = 'Network error. Please try again.';
                 alertBox.style.display = 'block';
             } finally {
                 btn.disabled = false;
-                btn.textContent = 'Register';
+                btn.textContent = 'Login';
             }
         });
     </script>

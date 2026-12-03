@@ -71,10 +71,6 @@ function clearSessionCookie(res) {
   res.setHeader('Set-Cookie', parts.join('; '));
 }
 
-async function hashPassword(plain) {
-  return bcrypt.hash(plain, 10);
-}
-
 async function verifyPassword(plain, storedHash) {
   if (!storedHash) return false;
   if (storedHash.startsWith('$2a$') || storedHash.startsWith('$2b$') || storedHash.startsWith('$2y$')) {
@@ -95,7 +91,6 @@ module.exports = {
   getSessionUser,
   setSessionCookie,
   clearSessionCookie,
-  hashPassword,
   verifyPassword,
   sendJson,
 };
