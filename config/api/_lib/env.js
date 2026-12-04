@@ -36,5 +36,3 @@ function loadLocalEnv() {
 }
 
 loadLocalEnv();
-
-module.exports = { loadLocalEnv };

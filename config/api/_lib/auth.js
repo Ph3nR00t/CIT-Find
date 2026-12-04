@@ -121,8 +121,6 @@ function sendJson(res, statusCode, data) {
 }
 
 module.exports = {
-  COOKIE_NAME,
-  TOKEN_MAX_AGE,
   getSessionUser,
   getVerifiedUser,
   setSessionCookie,

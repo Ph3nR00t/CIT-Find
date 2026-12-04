@@ -1,6 +1,6 @@
 # CIT-FIND
 
-![Project Screenshot](public/cit_logo.png)
+![Project Screenshot](config/public/cit_logo.png)
 
 CIT-FIND is a public Lost & Found board for the CIT-U community. Visitors can browse, search, and report lost or found items without creating an account. A hidden, admin-only login gives authorized staff access to the management dashboard.
 
@@ -77,9 +77,11 @@ CIT-FIND
     └── public/                ──► Frontend (static files)
         ├── admin/             ──► Admin dashboard pages and styles
         ├── js/
-        │   └── common.js      ──► Shared frontend helpers
+        │   ├── common.js      ──► Shared frontend helpers
+        │   └── script.js      ──► Public item listing, search, and report flow
         ├── index.html         ──► Public home page
         ├── admin.html         ──► Hidden admin login page
+        ├── 404.html           ──► Custom not-found page
         ├── style.css          ──► Global styles
         ├── cit_logo.png       ──► Site logo
         └── logo.ico           ──► Browser favicon
@@ -87,7 +89,7 @@ CIT-FIND
 
 > **Important:** Vercel must be configured with **Root Directory = `config`**. Without that setting, Vercel will look for `package.json` and `api/` in the repository root and the deployment will fail.
 
-`config/vercel.json` sets `outputDirectory` to `public`, so the static site is served from `config/public` while the functions in `config/api` are deployed as serverless endpoints.
+`config/vercel.json` sets `outputDirectory` to `public`, so the static site is served from `config/public` while the functions in `config/api` are deployed as serverless endpoints. `cleanUrls` is enabled so pages are served without the `.html` extension, such as `/admin` for `admin.html`.
 
 ---
 
@@ -176,8 +178,8 @@ Public reports are stored with `user_id = NULL`, which is why no public account 
 
 ## Notes
 
-- Public reporting is intentionally unauthenticated. Add rate limiting or spam protection if the site receives abusive traffic.
+- Public reporting is intentionally unauthenticated. In-memory rate limiting is applied per instance; add Vercel Firewall/WAF rules or CAPTCHA if the site receives abusive traffic.
 - Image uploads require Cloudinary to be configured.
 - The `claims` table and admin claim review pages are retained for managing existing or manually created claims.
 - Registration is disabled by design.
-- The repository root contains only this README and the `config/` folder.
+- The deployed app lives in `config/`; the repository root only contains this README and the `config/` folder, plus ignored local/deployment files.

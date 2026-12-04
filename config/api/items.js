@@ -1,18 +1,12 @@
 const { getPool } = require('./_lib/db');
 const { getVerifiedUser, sendJson } = require('./_lib/auth');
-const {
-  parseRequestPayload,
-  uploadToCloudinary,
-  uploadDataUrlToCloudinary,
-  isCloudinaryConfigured,
-} = require('./_lib/upload');
-const { getClientIp, rateLimit } = require('./_lib/security');
+const { uploadDataUrlToCloudinary, isCloudinaryConfigured } = require('./_lib/upload');
+const { getClientIp, rateLimit, readJsonBody } = require('./_lib/security');
 
 const MAX = {
   item_name: 200,
   description: 5000,
   location: 200,
-  category: 100,
   email: 150,
 };
 const CATEGORIES = new Set([
@@ -36,11 +30,11 @@ async function handler(req, res) {
 
     if (req.method === 'GET') {
       const [rows] = await pool.execute(
-        `SELECT i.*, u.email AS reporter_email
-         FROM items i
-         LEFT JOIN users u ON i.user_id = u.user_id
-         WHERE i.status = 'available'
-         ORDER BY i.created_at DESC`
+        `SELECT item_id, item_name, description, location, category, item_type,
+                image_path, contact_email, created_at
+         FROM items
+         WHERE status = 'available'
+         ORDER BY created_at DESC`
       );
       return sendJson(res, 200, rows);
     }
@@ -61,7 +55,7 @@ async function handler(req, res) {
         return sendJson(res, 413, { success: false, message: 'Request body too large' });
       }
 
-      const { fields, files } = await parseRequestPayload(req);
+      const fields = await readJsonBody(req, MAX_BODY_BYTES);
       const item_name = String(fields.item_name || '').trim();
       const description = String(fields.description || '').trim();
       const location = String(fields.location || '').trim();
@@ -101,7 +95,7 @@ async function handler(req, res) {
       }
 
       let image_path = null;
-      if (fields.image_data || (files && files.item_image)) {
+      if (fields.image_data) {
         if (!isCloudinaryConfigured()) {
           return sendJson(res, 400, {
             success: false,
@@ -109,9 +103,7 @@ async function handler(req, res) {
               'Image upload requires Cloudinary environment variables to be configured on Vercel.',
           });
         }
-        image_path = fields.image_data
-          ? await uploadDataUrlToCloudinary(fields.image_data, 'items')
-          : await uploadToCloudinary(files.item_image.buffer, 'items');
+        image_path = await uploadDataUrlToCloudinary(fields.image_data, 'items');
       }
 
       const [result] = await pool.execute(

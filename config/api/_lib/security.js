@@ -119,7 +119,6 @@ function readJsonBody(req, maxBytes = DEFAULT_MAX_BYTES) {
 }
 
 module.exports = {
-  DEFAULT_MAX_BYTES,
   getClientIp,
   isSameOrigin,
   rateLimit,

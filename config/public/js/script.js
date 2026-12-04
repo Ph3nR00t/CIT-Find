@@ -5,7 +5,6 @@ let itemType = 'found';
 
         function setItemType(type) {
             itemType = type;
-            document.getElementById('itemType').value = type;
             const foundBtn = document.getElementById('foundBtn');
             const lostBtn = document.getElementById('lostBtn');
             if (type === 'found') {
@@ -34,7 +33,6 @@ let itemType = 'found';
             selectedFile = null;
             document.getElementById('imagePreview').style.display = 'none';
             itemType = 'found';
-            document.getElementById('itemType').value = 'found';
             document.getElementById('foundBtn').classList.add('active-found');
             document.getElementById('lostBtn').classList.remove('active-lost');
         }
@@ -89,7 +87,7 @@ let itemType = 'found';
                         </div>
                         <div class="detail-row">
                             <div class="detail-label">Contact:</div>
-                            <div class="detail-value">${item.contact_email || item.reporter_email ? escapeHtml(item.contact_email || item.reporter_email) : 'Not provided'}</div>
+                            <div class="detail-value">${item.contact_email ? escapeHtml(item.contact_email) : 'Not provided'}</div>
                         </div>
                         <div class="detail-description">
                             <strong><i class="fas fa-align-left"></i> Description</strong>
@@ -108,7 +106,7 @@ let itemType = 'found';
         function showContactModal() {
             if (!currentItem) return;
             const contactContent = document.getElementById('contactContent');
-            const contactEmail = currentItem.contact_email || currentItem.reporter_email || 'Not provided';
+            const contactEmail = currentItem.contact_email || 'Not provided';
             contactContent.innerHTML = `
                 <div style="text-align:center; padding:20px; font-family: 'PT Sans', sans-serif;">
                     <i class="fas fa-envelope" style="font-size:48px; color:#800000; margin-bottom:15px;"></i>
@@ -236,7 +234,7 @@ let itemType = 'found';
 
             if (results.length === 0) {
                 if (q) {
-                    container.innerHTML = '<div class="empty-state no-results"><i class="fas fa-search"></i><h3>No matching items</h3><p>Be the first to report an item!</p><button class="btn-submit" onclick="openReportModal()">Report an Item</button></div>';
+                    container.innerHTML = '<div class="empty-state"><i class="fas fa-search"></i><h3>No matching items</h3><p>Be the first to report an item!</p><button class="btn-submit" onclick="openReportModal()">Report an Item</button></div>';
                 } else {
                     container.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i><h3>No Items Yet</h3><p>Be the first to report an item!</p><button class="btn-submit" onclick="openReportModal()">Report an Item</button></div>';
                 }
