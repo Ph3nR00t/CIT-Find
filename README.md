@@ -1,5 +1,7 @@
 # CIT-FIND
 
+![Project Screenshot](public/cit_logo.png)
+
 CIT-FIND is a public Lost & Found board for the CIT-U community. Visitors can browse, search, and report lost or found items without creating an account. A hidden, admin-only login gives authorized staff access to the management dashboard.
 
 The app is a single Vercel project: static frontend files in `config/public`, serverless API functions in `config/api`, and a MySQL-compatible database with Cloudinary image hosting.
