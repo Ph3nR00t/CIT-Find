@@ -3,6 +3,36 @@ let itemType = 'found';
         let currentItem = null;
         let currentUser = null;
 
+        // ---------- Toast notification ----------
+        function showToast(title, message = '', type = 'success', duration = 4000) {
+        let container = document.getElementById('toastContainer');
+        if (!container) {
+            container = document.createElement('div');
+            container.id = 'toastContainer';
+            container.className = 'toast-container';
+            document.body.appendChild(container);
+        }
+
+        const toast = document.createElement('div');
+        toast.className = 'toast ' + type;
+        toast.innerHTML = `
+            <div class="toast-icon"><i class="fas ${type === 'error' ? 'fa-exclamation' : 'fa-check'}"></i></div>
+            <div class="toast-text">
+                <div class="toast-title">${escapeHtml(title)}</div>
+                ${message ? `<div class="toast-message">${escapeHtml(message)}</div>` : ''}
+            </div>
+            <button type="button" class="toast-close">&times;</button>
+        `;
+
+        const dismiss = () => {
+            toast.classList.add('hide');
+            setTimeout(() => toast.remove(), 300);
+        };
+        toast.querySelector('.toast-close').addEventListener('click', dismiss);
+        container.appendChild(toast);
+        setTimeout(dismiss, duration);
+        }
+
         function setItemType(type) {
             itemType = type;
             const foundBtn = document.getElementById('foundBtn');
@@ -182,10 +212,10 @@ let itemType = 'found';
                 });
                 const result = await response.json();
                 if (result.success) {
-                    alert('Item reported successfully!');
                     closeReportModal();
+                    showToast('Item reported successfully!', 'Your report is now listed.');
                     loadItems();
-                } else {
+                }else {
                     alert('Error: ' + (result.message || 'Unable to submit'));
                 }
             } catch {
