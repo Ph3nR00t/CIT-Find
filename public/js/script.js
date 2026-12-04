@@ -211,13 +211,41 @@ let itemType = 'found';
                     throw new Error(items.message || 'Unable to load items');
                 }
                 loadedItems = Array.isArray(items) ? items : [];
+                renderItems(document.getElementById('searchInput').value);
+            } catch (error) {
+                console.error('Error loading items:', error);
+                container.innerHTML = '<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><h3>Error loading items</h3></div>';
+            }
+        }
 
-                if (loadedItems.length === 0) {
+        function renderItems(query) {
+            const container = document.getElementById('itemsContainer');
+            const q = String(query || '').trim().toLowerCase();
+
+            const results = loadedItems
+                .map((item, idx) => ({ item, idx }))
+                .filter(({ item }) => {
+                    if (!q) return true;
+                    return [
+                        item.item_name,
+                        item.description,
+                        item.category,
+                        item.location,
+                    ].some((value) => String(value || '').toLowerCase().includes(q));
+                });
+
+            if (results.length === 0) {
+                if (q) {
+                    container.innerHTML = '<div class="empty-state no-results"><i class="fas fa-search"></i><h3>No matching items</h3><p>Be the first to report an item!</p><button class="btn-submit" onclick="openReportModal()">Report an Item</button></div>';
+                } else {
                     container.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i><h3>No Items Yet</h3><p>Be the first to report an item!</p><button class="btn-submit" onclick="openReportModal()">Report an Item</button></div>';
-                    return;
                 }
+                return;
+            }
 
-                container.innerHTML = '<div class="items-grid">' + loadedItems.map((item, idx) => `
+            container.innerHTML = '<div class="items-grid">' + results.map(({ item, idx }) => {
+                const description = String(item.description || '');
+                return `
                     <div class="item-card" onclick="showItemDetails(loadedItems[${idx}])">
                         <div class="item-image">
                             ${item.image_path && item.image_path !== 'null' && item.image_path !== ''
@@ -229,42 +257,17 @@ let itemType = 'found';
                         <div class="item-content">
                             <h3 class="item-title">${escapeHtml(item.item_name)}</h3>
                             <div class="item-category"><i class="fas fa-tag"></i> ${escapeHtml(item.category || 'Uncategorized')}</div>
-                            <p class="item-description">${escapeHtml(item.description.substring(0, 100))}${item.description.length > 100 ? '...' : ''}</p>
+                            <p class="item-description">${escapeHtml(description.substring(0, 100))}${description.length > 100 ? '...' : ''}</p>
                             <div class="item-location"><i class="fas fa-map-marker-alt"></i> ${escapeHtml(item.location)}</div>
                             <div class="item-time"><i class="far fa-clock"></i> ${getTimeAgo(item.created_at)}</div>
                         </div>
                     </div>
-                `).join('') + '</div>';
-            } catch (error) {
-                console.error('Error loading items:', error);
-                container.innerHTML = '<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><h3>Error loading items</h3></div>';
-            }
+                `;
+            }).join('') + '</div>';
         }
 
         function searchItems() {
-            const query = document.getElementById('searchInput').value.toLowerCase();
-            const cards = document.querySelectorAll('.item-card');
-            let visibleCount = 0;
-            cards.forEach(card => {
-                const title = card.querySelector('.item-title').innerText.toLowerCase();
-                const desc = card.querySelector('.item-description').innerText.toLowerCase();
-                if (title.includes(query) || desc.includes(query)) {
-                    card.style.display = 'block';
-                    visibleCount++;
-                } else {
-                    card.style.display = 'none';
-                }
-            });
-
-            const container = document.getElementById('itemsContainer');
-            const existingMsg = document.querySelector('.no-results');
-            if (visibleCount === 0 && query) {
-                if (!existingMsg) {
-                    container.insertAdjacentHTML('beforeend', '<div class="empty-state no-results"><i class="fas fa-search"></i><h3>No matching items</h3><p>Try different keywords</p></div>');
-                }
-            } else if (existingMsg) {
-                existingMsg.remove();
-            }
+            renderItems(document.getElementById('searchInput').value);
         }
 
         document.getElementById('searchInput').addEventListener('keypress', function(e) {
