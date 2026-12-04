@@ -81,7 +81,7 @@ CIT-FIND
         │   └── script.js      ──► Public item listing, search, and report flow
         ├── index.html         ──► Public home page
         ├── admin.html         ──► Hidden admin login page
-        ├── 404.html           ──► Custom not-found page
+        ├── error.html         ──► Custom not-found page (served by vercel.json)
         ├── style.css          ──► Global styles
         ├── cit_logo.png       ──► Site logo
         └── logo.ico           ──► Browser favicon

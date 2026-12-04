@@ -13,6 +13,14 @@
     { "source": "/register", "destination": "/", "permanent": false },
     { "source": "/register.html", "destination": "/", "permanent": false }
   ],
+  "routes": [
+    { "handle": "filesystem" },
+    {
+      "src": "/(?!api(?:/|$)|login(?:\\.html)?$|register(?:\\.html)?$|admin(?:\\.html)?/?$|$).*",
+      "dest": "/error.html",
+      "status": 404
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
