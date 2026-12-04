@@ -54,33 +54,35 @@ No. This is intentionally a single project:
 ## Project Structure
 
 ```text
-README.md
-config/
-  .gitignore
-  .env.example
-  package.json
-  package-lock.json
-  schema.sql
-  vercel.json
-
-  api/
-    _lib/
-      auth.js         JWT session helpers, password verification
-      db.js           MySQL connection pool
-      env.js          Local .env loader
-      upload.js       Multipart parsing and Cloudinary uploads
-    admin.js          Admin-only management API
-    auth.js           Admin login, logout, and session status
-    items.js          Public item listing and reporting
-
-  public/
-    admin/            Admin dashboard pages and styles
-    js/common.js      Shared frontend helpers
-    index.html        Public home page
-    admin.html        Hidden admin login page
-    style.css         Global styles
-    cit_logo.png
-    logo.ico
+CIT-FIND
+├── README.md                  ──► Project overview and setup guide
+└── config/
+    ├── .gitignore             ──► Files excluded from version control
+    ├── .env.example           ──► Environment variable template
+    ├── package.json           ──► Dependencies and scripts
+    ├── package-lock.json      ──► Locked dependency versions
+    ├── schema.sql             ──► Database schema
+    ├── vercel.json            ──► Vercel deployment config
+    │
+    ├── api/                   ──► Backend (serverless API)
+    │   ├── _lib/              ──► Shared backend helpers
+    │   │   ├── auth.js        ──► JWT session helpers, password verification
+    │   │   ├── db.js          ──► MySQL connection pool
+    │   │   ├── env.js         ──► Local .env loader
+    │   │   └── upload.js      ──► Multipart parsing and Cloudinary uploads
+    │   ├── admin.js           ──► Admin-only management API
+    │   ├── auth.js            ──► Admin login, logout, and session status
+    │   └── items.js           ──► Public item listing and reporting
+    │
+    └── public/                ──► Frontend (static files)
+        ├── admin/             ──► Admin dashboard pages and styles
+        ├── js/
+        │   └── common.js      ──► Shared frontend helpers
+        ├── index.html         ──► Public home page
+        ├── admin.html         ──► Hidden admin login page
+        ├── style.css          ──► Global styles
+        ├── cit_logo.png       ──► Site logo
+        └── logo.ico           ──► Browser favicon
 ```
 
 > **Important:** Vercel must be configured with **Root Directory = `config`**. Without that setting, Vercel will look for `package.json` and `api/` in the repository root and the deployment will fail.
