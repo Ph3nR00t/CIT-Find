@@ -17,7 +17,7 @@
     { "handle": "filesystem" },
     {
       "src": "/(?!api(?:/|$)|login(?:\\.html)?$|register(?:\\.html)?$|admin(?:\\.html)?/?$|$).*",
-      "dest": "/error.html",
+      "dest": "/error",
       "status": 404
     }
   ],
