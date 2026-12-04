@@ -212,6 +212,25 @@ Public reports are stored with `user_id = NULL`, which is why no public account 
 
 ---
 
+## Security
+
+The deployed app includes the following safeguards:
+
+- **Hashed passwords.** Admin passwords use bcrypt. Any legacy unsalted MD5 hash is compared in constant time and automatically re-hashed with bcrypt on the next successful login.
+- **Database-verified sessions.** A signed cookie is not trusted on its own. Every admin API request re-reads the account from the database, so a demoted or deleted admin loses access immediately even if their token has not expired. Sessions last 24 hours.
+- **No public registration.** Only `user_type = 'admin'` accounts can sign in, and `is_verified` must be `1`.
+- **CSRF protection.** Session cookies use `HttpOnly`, `SameSite=Lax`, and `Secure` in production, and state-changing requests must come from the same origin.
+- **Login and report rate limiting.** Login attempts are limited per IP and per email, and public reports are limited per IP. This is best-effort in-memory limiting on serverless functions; add Vercel Firewall / WAF rules for hard enforcement under sustained attack.
+- **Strict input validation.** Item fields have length caps, emails are validated, categories are whitelisted, and numeric IDs are checked before SQL executes.
+- **Safe image uploads.** Only JPEG, PNG, WebP, and GIF are accepted, and files are checked by their binary signature, not just the browser-supplied MIME type. SVG and other active content are rejected. Cloudinary also enforces the allowed formats.
+- **XSS-safe rendering.** All user-controlled text is HTML-escaped, including quotes, before it reaches the DOM (including HTML attributes such as `alt="..."`).
+- **Security headers.** `config/vercel.json` sets a Content Security Policy, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS, and related headers. Admin pages also send `X-Robots-Tag: noindex, nofollow`.
+- **No secrets in Git.** `.env` and `.vercel` are ignored; the repository only tracks `.env.example` with placeholder values.
+
+> The Content Security Policy currently allows inline scripts because the HTML pages use inline handlers. Moving those handlers to external files would allow a stricter `script-src` without `'unsafe-inline'`.
+
+---
+
 ## Notes
 
 - Public reporting is intentionally unauthenticated. Add rate limiting or spam protection if the site receives abusive traffic.

@@ -1,8 +1,13 @@
 function escapeHtml(text) {
-  if (!text) return '';
-  const div = document.createElement('div');
-  div.textContent = String(text);
-  return div.innerHTML;
+  if (text === null || text === undefined) return '';
+  // Escape quotes too: this value is also used inside HTML attributes such as
+  // alt="...", where an unescaped double quote would allow attribute breakout.
+  return String(text)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 async function getCurrentUser() {
@@ -45,6 +50,7 @@ async function logoutUser(loginPath = '/admin') {
 function getTimeAgo(dateString) {
   const now = new Date();
   const past = new Date(dateString);
+  if (Number.isNaN(past.getTime())) return '';
   const diffMins = Math.floor((now - past) / 60000);
   if (diffMins < 1) return 'Just now';
   if (diffMins < 60) return `${diffMins} min ago`;
@@ -58,5 +64,6 @@ function getTimeAgo(dateString) {
 function formatShortDate(dateString) {
   if (!dateString) return '';
   const d = new Date(dateString);
+  if (Number.isNaN(d.getTime())) return '';
   return d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
 }
