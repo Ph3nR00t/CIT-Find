@@ -69,8 +69,6 @@ async function handler(req, res) {
       const category = CATEGORIES.has(categoryRaw) ? categoryRaw : 'Other';
       const item_type = fields.item_type === 'lost' ? 'lost' : 'found';
 
-      // Confirm the session against the database so a stale/deleted account
-      // cannot be attached to a report (which would violate the foreign key).
       const sessionUser = await getVerifiedUser(req);
       const email = String(fields.email || (sessionUser && sessionUser.email) || '')
         .trim()

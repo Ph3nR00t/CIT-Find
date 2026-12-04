@@ -15,8 +15,6 @@ module.exports = async function handler(req, res) {
       return sendJson(res, 403, { success: false, message: 'Invalid request origin' });
     }
 
-    // Re-check the database on every request so demoted or deleted accounts
-    // immediately lose access even if their signed cookie has not expired.
     const sessionUser = await getVerifiedUser(req);
     if (!sessionUser || sessionUser.user_type !== 'admin') {
       return sendJson(res, 403, { success: false, message: 'Admin access required' });

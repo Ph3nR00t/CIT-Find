@@ -1,7 +1,5 @@
 function escapeHtml(text) {
   if (text === null || text === undefined) return '';
-  // Escape quotes too: this value is also used inside HTML attributes such as
-  // alt="...", where an unescaped double quote would allow attribute breakout.
   return String(text)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')

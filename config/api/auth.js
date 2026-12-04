@@ -21,8 +21,6 @@ const LOGIN_IP_LIMIT = 20;
 const LOGIN_EMAIL_LIMIT = 5;
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 
-// A real bcrypt hash used only when the email is unknown, so the response time
-// does not reveal whether an account exists.
 const DUMMY_PASSWORD_HASH = '$2a$10$lmbHtxqJW/gu4TVf/rjP9uFBW1Okw3l9dFQYhVek/JC6JmFiSan4S';
 
 module.exports = async function handler(req, res) {
@@ -44,7 +42,6 @@ module.exports = async function handler(req, res) {
       return sendJson(res, 405, { success: false, message: 'Method not allowed' });
     }
 
-    // Blocks cross-site form submissions that try to reuse the session cookie.
     if (!isSameOrigin(req)) {
       return sendJson(res, 403, { success: false, message: 'Invalid request origin' });
     }
@@ -90,16 +87,12 @@ module.exports = async function handler(req, res) {
       }
 
       const pool = getPool();
-      // LOWER() makes login case-insensitive even when the column collation is
-      // case-sensitive (e.g. utf8mb4_bin on some TiDB clusters).
       const [rows] = await pool.execute(
         'SELECT * FROM users WHERE LOWER(email) = ? LIMIT 1',
         [email]
       );
       const user = rows[0];
 
-      // Always run a bcrypt comparison, even for unknown emails, so the
-      // response time does not reveal whether the account exists.
       const passwordOk = await verifyPassword(
         password,
         user ? user.password : DUMMY_PASSWORD_HASH
@@ -108,7 +101,6 @@ module.exports = async function handler(req, res) {
         return sendJson(res, 401, { success: false, message: 'Invalid email or password!' });
       }
 
-      // Upgrade legacy unsalted MD5 hashes to bcrypt on the next login.
       if (!isBcryptHash(user.password)) {
         try {
           const upgraded = await hashPassword(password);

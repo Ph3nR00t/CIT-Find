@@ -5,7 +5,7 @@ const jwt = require('jsonwebtoken');
 const { getPool } = require('./db');
 
 const COOKIE_NAME = 'cit_find_token';
-const TOKEN_MAX_AGE = 60 * 60 * 24; // 24 hours
+const TOKEN_MAX_AGE = 60 * 60 * 24;
 
 function getJwtSecret() {
   if (!process.env.JWT_SECRET) {
@@ -26,7 +26,6 @@ function parseCookies(req) {
     try {
       val = decodeURIComponent(val);
     } catch {
-      // A malformed cookie must not crash the request; keep the raw value.
     }
     cookies[key] = val;
   }
@@ -45,9 +44,6 @@ function getSessionUser(req) {
   }
 }
 
-// Verify the signed token AND confirm the account still exists, is verified,
-// and has the current role in the database. This prevents a stale or forged
-// token from keeping admin rights after a demotion/deletion.
 async function getVerifiedUser(req) {
   const claims = getSessionUser(req);
   if (!claims || !claims.user_id) return null;
@@ -73,8 +69,6 @@ async function verifyPassword(plain, storedHash) {
   if (isBcryptHash(storedHash)) {
     return bcrypt.compare(String(plain), storedHash);
   }
-  // Legacy unsalted MD5 hashes are compared in constant time and upgraded to
-  // bcrypt after a successful login.
   const md5 = crypto.createHash('md5').update(String(plain)).digest('hex');
   const a = Buffer.from(md5, 'utf8');
   const b = Buffer.from(String(storedHash), 'utf8');
