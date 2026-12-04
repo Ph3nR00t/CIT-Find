@@ -164,42 +164,6 @@ npx vercel dev
 The public site is available at `http://localhost:3000/`.
 The admin login is available at `http://localhost:3000/admin`.
 
----
-
-## Deployment on Vercel
-
-1. Push the repository to GitHub.
-2. Import the project into Vercel.
-3. In **Project Settings → Build and Deployment → Root Directory**, enter `config` and click **Save**.
-4. Add all environment variables from the table above in **Project Settings → Environment Variables**.
-5. Set **Framework Preset** to **Other** and leave the **Build Command** empty (this project has no build step).
-6. Deploy or redeploy. Changing the Root Directory only applies to the next deployment, so an existing deployment will not pick it up automatically.
-
-No build command is required. Vercel serves `config/public` and deploys the files in `config/api` as serverless functions.
-
-### Why `/` returns 404
-
-If `https://<project>.vercel.app/` returns `NOT_FOUND` but `https://<project>.vercel.app/config/public/` loads, the project is still using the repository root as its Root Directory. Fix it in **Project Settings → Build and Deployment → Root Directory** and redeploy.
-
----
-
-## Clean URLs
-
-`config/vercel.json` enables `cleanUrls`, so pages are served without the `.html` extension:
-
-| Page | URL |
-| --- | --- |
-| Public home | `/` |
-| Admin login | `/admin` |
-| Admin dashboard | `/admin/dashboard` |
-| Manage items | `/admin/manage_items` |
-| Manage claims | `/admin/manage_claims` |
-| Manage users | `/admin/manage_users` |
-
-Old `/login` and `/login.html` links redirect to `/admin`. Old `/register` links redirect to the public home page. The admin login also sends `X-Robots-Tag: noindex, nofollow` so search engines do not index it.
-
----
-
 ## Public vs Admin Behavior
 
 - **Guests** can view and search items, open item details, and submit reports.
@@ -209,27 +173,6 @@ Old `/login` and `/login.html` links redirect to `/admin`. Old `/register` links
 - **Admin APIs** verify `user_type === 'admin'` on every request.
 
 Public reports are stored with `user_id = NULL`, which is why no public account is required.
-
----
-
-## Security
-
-The deployed app includes the following safeguards:
-
-- **Hashed passwords.** Admin passwords use bcrypt. Any legacy unsalted MD5 hash is compared in constant time and automatically re-hashed with bcrypt on the next successful login.
-- **Database-verified sessions.** A signed cookie is not trusted on its own. Every admin API request re-reads the account from the database, so a demoted or deleted admin loses access immediately even if their token has not expired. Sessions last 24 hours.
-- **No public registration.** Only `user_type = 'admin'` accounts can sign in, and `is_verified` must be `1`.
-- **CSRF protection.** Session cookies use `HttpOnly`, `SameSite=Lax`, and `Secure` in production, and state-changing requests must come from the same origin.
-- **Login and report rate limiting.** Login attempts are limited per IP and per email, and public reports are limited per IP. This is best-effort in-memory limiting on serverless functions; add Vercel Firewall / WAF rules for hard enforcement under sustained attack.
-- **Strict input validation.** Item fields have length caps, emails are validated, categories are whitelisted, and numeric IDs are checked before SQL executes.
-- **Safe image uploads.** Only JPEG, PNG, WebP, and GIF are accepted, and files are checked by their binary signature, not just the browser-supplied MIME type. SVG and other active content are rejected. Cloudinary also enforces the allowed formats.
-- **XSS-safe rendering.** All user-controlled text is HTML-escaped, including quotes, before it reaches the DOM (including HTML attributes such as `alt="..."`).
-- **Security headers.** `config/vercel.json` sets a Content Security Policy, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS, and related headers. Admin pages also send `X-Robots-Tag: noindex, nofollow`.
-- **No secrets in Git.** `.env` and `.vercel` are ignored; the repository only tracks `.env.example` with placeholder values.
-
-> The Content Security Policy currently allows inline scripts because the HTML pages use inline handlers. Moving those handlers to external files would allow a stricter `script-src` without `'unsafe-inline'`.
-
----
 
 ## Notes
 
