@@ -28,6 +28,10 @@ CREATE TABLE IF NOT EXISTS items (
   CONSTRAINT fk_items_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE SET NULL
 );
 
+-- Speeds up the public listing (status filter + newest-first ordering).
+-- Safe to run on an existing database; TiDB supports IF NOT EXISTS.
+CREATE INDEX IF NOT EXISTS idx_items_status_created ON items (status, created_at);
+
 CREATE TABLE IF NOT EXISTS claims (
   claim_id INT AUTO_INCREMENT PRIMARY KEY,
   item_id INT NOT NULL,

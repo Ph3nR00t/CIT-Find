@@ -112,10 +112,13 @@ function clearSessionCookie(res) {
   res.setHeader('Set-Cookie', parts.join('; '));
 }
 
-function sendJson(res, statusCode, data) {
+function sendJson(res, statusCode, data, options = {}) {
   res.statusCode = statusCode;
   res.setHeader('Content-Type', 'application/json');
-  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  res.setHeader(
+    'Cache-Control',
+    options.cacheControl || 'no-store, no-cache, must-revalidate'
+  );
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.end(JSON.stringify(data));
 }

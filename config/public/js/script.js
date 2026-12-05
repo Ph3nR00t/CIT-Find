@@ -1,7 +1,22 @@
-let itemType = 'found';
+        let itemType = 'found';
         let selectedFile = null;
+        let compressedFile = null;
+        let previewObjectUrl = null;
+        let compressing = false;
+        let compressionToken = 0;
         let currentItem = null;
         let currentUser = null;
+
+        const MAX_ORIGINAL_BYTES = 15 * 1024 * 1024;
+        const MAX_COMPRESSED_BYTES = 3 * 1024 * 1024;
+        const MAX_IMAGE_EDGE = 1600;
+        const IMAGE_QUALITY = 0.82;
+
+        const ITEMS_CACHE_KEY = 'citfind_items_v1';
+        const ITEMS_CACHE_MAX_AGE = 10 * 60 * 1000;
+        const ITEMS_FRESH_KEY = 'citfind_items_fresh_after';
+        const ITEMS_PAGE_SIZE = 60;
+        let visibleItemCount = ITEMS_PAGE_SIZE;
 
         // ---------- Toast notification ----------
         function showToast(title, message = '', type = 'success', duration = 4000) {
@@ -61,22 +76,157 @@ let itemType = 'found';
                 document.getElementById('email').value = currentUser.email;
             }
             selectedFile = null;
-            document.getElementById('imagePreview').style.display = 'none';
+            compressedFile = null;
+            compressing = false;
+            compressionToken += 1;
+            clearImagePreview();
             itemType = 'found';
             document.getElementById('foundBtn').classList.add('active-found');
             document.getElementById('lostBtn').classList.remove('active-lost');
         }
 
-        document.getElementById('itemImage').addEventListener('change', function(e) {
-            const file = e.target.files[0];
-            if (file) {
-                selectedFile = file;
-                const reader = new FileReader();
-                reader.onload = function(ev) {
-                    document.getElementById('previewImg').src = ev.target.result;
-                    document.getElementById('imagePreview').style.display = 'block';
+        function clearImagePreview() {
+            if (previewObjectUrl) {
+                URL.revokeObjectURL(previewObjectUrl);
+                previewObjectUrl = null;
+            }
+            const preview = document.getElementById('imagePreview');
+            const img = document.getElementById('previewImg');
+            if (preview) preview.style.display = 'none';
+            if (img) img.removeAttribute('src');
+        }
+
+        function showImagePreview(file) {
+            if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+            previewObjectUrl = URL.createObjectURL(file);
+            document.getElementById('previewImg').src = previewObjectUrl;
+            document.getElementById('imagePreview').style.display = 'block';
+        }
+
+        function decodeImage(file) {
+            if (typeof createImageBitmap === 'function') {
+                try {
+                    return createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => {
+                        return decodeImageWithElement(file);
+                    });
+                } catch {
+                    return decodeImageWithElement(file);
+                }
+            }
+            return decodeImageWithElement(file);
+        }
+
+        function decodeImageWithElement(file) {
+            return new Promise((resolve, reject) => {
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = () => {
+                    URL.revokeObjectURL(url);
+                    resolve(img);
                 };
-                reader.readAsDataURL(file);
+                img.onerror = () => {
+                    URL.revokeObjectURL(url);
+                    reject(new Error('Unable to read that image. Please try another file.'));
+                };
+                img.src = url;
+            });
+        }
+
+        function canvasToBlob(canvas, quality) {
+            return new Promise((resolve) => {
+                if (canvas.toBlob) {
+                    canvas.toBlob(resolve, 'image/jpeg', quality);
+                } else {
+                    resolve(null);
+                }
+            });
+        }
+
+        async function compressImage(file) {
+            // Canvas would flatten animated GIFs, so keep them as-is.
+            if (file.type === 'image/gif') {
+                if (file.size > MAX_COMPRESSED_BYTES) {
+                    throw new Error('That GIF is too large. Please choose one under 3MB.');
+                }
+                return file;
+            }
+
+            const source = await decodeImage(file);
+            const sourceWidth = source.width || source.naturalWidth;
+            const sourceHeight = source.height || source.naturalHeight;
+            if (!sourceWidth || !sourceHeight) {
+                if (source.close) source.close();
+                throw new Error('Unable to read that image. Please try another file.');
+            }
+
+            const scale = Math.min(1, MAX_IMAGE_EDGE / Math.max(sourceWidth, sourceHeight));
+            const width = Math.max(1, Math.round(sourceWidth * scale));
+            const height = Math.max(1, Math.round(sourceHeight * scale));
+
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+                if (source.close) source.close();
+                throw new Error('Your browser could not process that image. Please try another file.');
+            }
+            // Fill white so transparent PNGs do not turn black in the JPEG.
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, width, height);
+            ctx.drawImage(source, 0, 0, width, height);
+            if (source.close) source.close();
+
+            let blob = await canvasToBlob(canvas, IMAGE_QUALITY);
+            if (!blob) {
+                throw new Error('Your browser could not process that image. Please try another file.');
+            }
+            if (blob.size > 900 * 1024) {
+                blob = await canvasToBlob(canvas, 0.7) || blob;
+            }
+
+            const baseName = String(file.name || 'photo').replace(/\.[^.]+$/, '');
+            return new File([blob], baseName + '.jpg', { type: 'image/jpeg' });
+        }
+
+        document.getElementById('itemImage').addEventListener('change', async function(e) {
+            const file = e.target.files[0];
+            const token = ++compressionToken;
+            clearImagePreview();
+            selectedFile = null;
+            compressedFile = null;
+
+            if (!file) return;
+
+            if (!/^image\/(?:jpeg|png|webp|gif)$/i.test(file.type)) {
+                alert('Please choose a JPG, PNG, WebP, or GIF image.');
+                this.value = '';
+                return;
+            }
+            if (file.size > MAX_ORIGINAL_BYTES) {
+                alert('Please choose an image smaller than 15MB.');
+                this.value = '';
+                return;
+            }
+
+            selectedFile = file;
+            showImagePreview(file);
+            compressing = true;
+
+            try {
+                const compressed = await compressImage(file);
+                if (token !== compressionToken) return;
+                compressedFile = compressed;
+                showImagePreview(compressedFile);
+            } catch (err) {
+                if (token !== compressionToken) return;
+                selectedFile = null;
+                compressedFile = null;
+                clearImagePreview();
+                this.value = '';
+                alert(err && err.message ? err.message : 'Unable to process that image.');
+            } finally {
+                if (token === compressionToken) compressing = false;
             }
         });
 
@@ -125,7 +275,7 @@ let itemType = 'found';
                         </div>
                     </div>
                     <button class="contact-btn" onclick="showContactModal()">
-                        <i class="fas fa-envelope"></i> Contact Owner
+                        <i class="fas fa-envelope"></i> Contact
                     </button>
                 </div>
             `;
@@ -155,7 +305,7 @@ let itemType = 'found';
 
         function closeDetailsModal() {
             document.getElementById('detailsModal').classList.remove('active');
-            document.body.style.overflow = 'auto';
+            if (!termsModal.classList.contains('open')) document.body.style.overflow = 'auto';
             currentItem = null;
         }
 
@@ -172,6 +322,58 @@ let itemType = 'found';
             });
         }
 
+        function cloudinaryThumb(url, width, height) {
+            if (!url || typeof url !== 'string') return url;
+            if (!url.includes('res.cloudinary.com') || !url.includes('/upload/')) return url;
+            return url.replace(
+                '/upload/',
+                `/upload/w_${width},h_${height},c_fill,q_auto,f_auto/`
+            );
+        }
+
+        function readItemsCache() {
+            try {
+                const raw = sessionStorage.getItem(ITEMS_CACHE_KEY);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (!parsed || !Array.isArray(parsed.items)) return null;
+                if (Date.now() - Number(parsed.ts || 0) > ITEMS_CACHE_MAX_AGE) return null;
+                return parsed.items;
+            } catch {
+                return null;
+            }
+        }
+
+        function writeItemsCache(items) {
+            try {
+                sessionStorage.setItem(
+                    ITEMS_CACHE_KEY,
+                    JSON.stringify({ ts: Date.now(), items })
+                );
+            } catch {
+                // Ignore private-mode / quota errors.
+            }
+        }
+
+        function markItemsFresh() {
+            try {
+                sessionStorage.setItem(ITEMS_FRESH_KEY, String(Date.now()));
+            } catch {
+                // Ignore private-mode / quota errors.
+            }
+        }
+
+        function consumeFreshFlag() {
+            try {
+                const ts = Number(sessionStorage.getItem(ITEMS_FRESH_KEY) || 0);
+                if (!ts) return false;
+                sessionStorage.removeItem(ITEMS_FRESH_KEY);
+                return Date.now() - ts < 2 * 60 * 1000;
+            } catch {
+                return false;
+            }
+        }
+
         document.getElementById('reportForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             const itemName = document.getElementById('itemName').value;
@@ -185,7 +387,13 @@ let itemType = 'found';
                 return;
             }
 
-            if (selectedFile && selectedFile.size > 3 * 1024 * 1024) {
+            if (compressing) {
+                alert('Please wait for the photo to finish processing.');
+                return;
+            }
+
+            const uploadFile = compressedFile || selectedFile;
+            if (uploadFile && uploadFile.size > MAX_COMPRESSED_BYTES) {
                 alert('Please choose an image smaller than 3MB.');
                 return;
             }
@@ -195,7 +403,7 @@ let itemType = 'found';
             submitBtn.disabled = true;
 
             try {
-                const imageData = selectedFile ? await readFileAsDataUrl(selectedFile) : null;
+                const imageData = uploadFile ? await readFileAsDataUrl(uploadFile) : null;
                 const response = await fetch('/api/items', {
                     method: 'POST',
                     credentials: 'same-origin',
@@ -212,9 +420,24 @@ let itemType = 'found';
                 });
                 const result = await response.json();
                 if (result.success) {
+                    const newItem = {
+                        item_id: result.item_id,
+                        item_name: itemName,
+                        description,
+                        location,
+                        category: result.category || category,
+                        item_type: result.item_type || itemType,
+                        image_path: result.image_path || null,
+                        contact_email: email,
+                        created_at: new Date().toISOString(),
+                    };
                     closeReportModal();
                     showToast('Item reported successfully!', 'Your report is now listed.');
-                    loadItems();
+                    // Show the new item immediately instead of waiting for a full reload.
+                    loadedItems.unshift(newItem);
+                    writeItemsCache(loadedItems);
+                    markItemsFresh();
+                    renderItems(document.getElementById('searchInput').value);
                 }else {
                     alert('Error: ' + (result.message || 'Unable to submit'));
                 }
@@ -230,39 +453,62 @@ let itemType = 'found';
 
         async function loadItems() {
             const container = document.getElementById('itemsContainer');
-            container.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i> Loading items...</div>';
+
+            // Paint cached items immediately, then refresh in the background.
+            if (!loadedItems.length) {
+                const cached = readItemsCache();
+                if (cached && cached.length) {
+                    loadedItems = cached;
+                    renderItems(document.getElementById('searchInput').value);
+                }
+            }
+
+            if (!loadedItems.length) {
+                container.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i> Loading items...</div>';
+            }
 
             try {
-                const response = await fetch('/api/items', { credentials: 'same-origin' });
+                // After an upload, bypass the short edge cache once so the
+                // uploader's fresh item is never hidden by a stale list.
+                const url = consumeFreshFlag()
+                    ? `/api/items?fresh=${Date.now()}`
+                    : '/api/items';
+                const response = await fetch(url, { credentials: 'same-origin' });
                 const items = await response.json();
                 if (!response.ok) {
                     throw new Error(items.message || 'Unable to load items');
                 }
                 loadedItems = Array.isArray(items) ? items : [];
+                writeItemsCache(loadedItems);
                 renderItems(document.getElementById('searchInput').value);
             } catch (error) {
                 console.error('Error loading items:', error);
-                container.innerHTML = '<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><h3>Error loading items</h3></div>';
+                if (!loadedItems.length) {
+                    container.innerHTML = '<div class="empty-state"><i class="fas fa-search"></i><h3>No matching items</h3><p>Try different keywords, or report the item yourself.</p><button class="btn-submit" onclick="openReportModal()">Report an Item</button></div>';
+                }
             }
+        }
+
+        function showMoreItems() {
+            visibleItemCount += ITEMS_PAGE_SIZE;
+            renderItems(document.getElementById('searchInput').value);
         }
 
         function renderItems(query) {
             const container = document.getElementById('itemsContainer');
             const q = String(query || '').trim().toLowerCase();
 
-            const results = loadedItems
-                .map((item, idx) => ({ item, idx }))
-                .filter(({ item }) => {
-                    if (!q) return true;
-                    return [
-                        item.item_name,
-                        item.description,
-                        item.category,
-                        item.location,
-                    ].some((value) => String(value || '').toLowerCase().includes(q));
-                });
+            const matches = loadedItems.filter((item) => {
+                if (!q) return true;
+                return [
+                    item.item_name,
+                    item.description,
+                    item.category,
+                    item.location,
+                ].some((value) => String(value || '').toLowerCase().includes(q));
+            });
 
-            if (results.length === 0) {
+            if (matches.length === 0) {
                 if (q) {
                     container.innerHTML = '<div class="empty-state"><i class="fas fa-search"></i><h3>No matching items</h3><p>Be the first to report an item!</p><button class="btn-submit" onclick="openReportModal()">Report an Item</button></div>';
                 } else {
@@ -271,13 +517,23 @@ let itemType = 'found';
                 return;
             }
 
-            container.innerHTML = '<div class="items-grid">' + results.map(({ item, idx }) => {
+            // Cap the initial DOM render; searches still cover every loaded item.
+            const visible = q ? matches : matches.slice(0, visibleItemCount);
+            const remaining = matches.length - visible.length;
+
+            container.innerHTML = '<div class="items-grid">' + visible.map((item) => {
                 const description = String(item.description || '');
+                const hasImage = item.image_path && item.image_path !== 'null' && item.image_path !== '';
+                const thumb = hasImage ? cloudinaryThumb(item.image_path, 400, 300) : '';
+                const thumb2x = hasImage ? cloudinaryThumb(item.image_path, 800, 600) : '';
+                const srcset = thumb2x && thumb2x !== thumb
+                    ? ` srcset="${escapeHtml(thumb)} 1x, ${escapeHtml(thumb2x)} 2x"`
+                    : '';
                 return `
-                    <div class="item-card" onclick="showItemDetails(loadedItems[${idx}])">
+                    <div class="item-card" data-item-id="${escapeHtml(String(item.item_id))}">
                         <div class="item-image">
-                            ${item.image_path && item.image_path !== 'null' && item.image_path !== ''
-                                ? `<img src="${escapeHtml(item.image_path)}" alt="${escapeHtml(item.item_name)}">`
+                            ${hasImage
+                                ? `<img src="${escapeHtml(thumb)}"${srcset} alt="${escapeHtml(item.item_name)}" loading="lazy" decoding="async">`
                                 : `<i class="fas fa-${item.item_type === 'lost' ? 'search' : 'box-open'} fa-3x"></i>`
                             }
                             <span class="item-badge badge-${escapeHtml(item.item_type)}">${item.item_type === 'lost' ? 'LOST' : 'FOUND'}</span>
@@ -291,8 +547,18 @@ let itemType = 'found';
                         </div>
                     </div>
                 `;
-            }).join('') + '</div>';
+            }).join('') + '</div>' + (remaining > 0
+                ? `<div class="load-more-wrap"><button type="button" class="btn-submit" onclick="showMoreItems()">Show ${Math.min(ITEMS_PAGE_SIZE, remaining)} more (${remaining} remaining)</button></div>`
+                : '');
         }
+
+        document.getElementById('itemsContainer').addEventListener('click', function (e) {
+            const card = e.target.closest('.item-card');
+            if (!card) return;
+            const id = card.getAttribute('data-item-id');
+            const item = loadedItems.find((it) => String(it.item_id) === id);
+            if (item) showItemDetails(item);
+        });
 
         function searchItems() {
             renderItems(document.getElementById('searchInput').value);
@@ -310,6 +576,9 @@ let itemType = 'found';
             }
         });
 
+        // Start loading items immediately; auth can resolve in parallel.
+        loadItems();
+
         (async () => {
             currentUser = await getCurrentUser();
             if (currentUser && currentUser.user_type === 'admin') {
@@ -320,5 +589,4 @@ let itemType = 'found';
             } else {
                 currentUser = null;
             }
-            loadItems();
         })();

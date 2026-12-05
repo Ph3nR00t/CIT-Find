@@ -1,6 +1,10 @@
 const { getPool } = require('./_lib/db');
 const { getVerifiedUser, sendJson } = require('./_lib/auth');
-const { uploadDataUrlToCloudinary, isCloudinaryConfigured } = require('./_lib/upload');
+const {
+  dataUrlToBuffer,
+  uploadBufferToCloudinary,
+  isCloudinaryConfigured,
+} = require('./_lib/upload');
 const { getClientIp, rateLimit, readJsonBody } = require('./_lib/security');
 
 const MAX = {
@@ -36,7 +40,11 @@ async function handler(req, res) {
          WHERE status = 'available'
          ORDER BY created_at DESC`
       );
-      return sendJson(res, 200, rows);
+      return sendJson(res, 200, rows, {
+        // Serve the public list from the edge briefly, then revalidate in the
+        // background. The uploader still sees their own item immediately.
+        cacheControl: 'public, max-age=0, s-maxage=30, stale-while-revalidate=300',
+      });
     }
 
     if (req.method === 'POST') {
@@ -55,7 +63,10 @@ async function handler(req, res) {
         return sendJson(res, 413, { success: false, message: 'Request body too large' });
       }
 
-      const fields = await readJsonBody(req, MAX_BODY_BYTES);
+      const [fields, sessionUser] = await Promise.all([
+        readJsonBody(req, MAX_BODY_BYTES),
+        getVerifiedUser(req),
+      ]);
       const item_name = String(fields.item_name || '').trim();
       const description = String(fields.description || '').trim();
       const location = String(fields.location || '').trim();
@@ -63,7 +74,6 @@ async function handler(req, res) {
       const category = CATEGORIES.has(categoryRaw) ? categoryRaw : 'Other';
       const item_type = fields.item_type === 'lost' ? 'lost' : 'found';
 
-      const sessionUser = await getVerifiedUser(req);
       const email = String(fields.email || (sessionUser && sessionUser.email) || '')
         .trim()
         .toLowerCase();
@@ -103,7 +113,9 @@ async function handler(req, res) {
               'Image upload requires Cloudinary environment variables to be configured on Vercel.',
           });
         }
-        image_path = await uploadDataUrlToCloudinary(fields.image_data, 'items');
+        const buffer = dataUrlToBuffer(fields.image_data);
+        const uploaded = await uploadBufferToCloudinary(buffer, 'items');
+        image_path = uploaded.secure_url;
       }
 
       const [result] = await pool.execute(
@@ -125,6 +137,9 @@ async function handler(req, res) {
         success: true,
         message: 'Item reported successfully!',
         item_id: result.insertId,
+        image_path,
+        category,
+        item_type,
       });
     }
 
