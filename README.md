@@ -6,6 +6,7 @@ CIT-FIND is a public Lost & Found board for the CIT-U community. Visitors can br
 
 The app is a single Vercel project: static frontend files in `config/public`, serverless API functions in `config/api`, and a MySQL-compatible database with Cloudinary image hosting.
 
+#### NOTE: This is not an official website for CIT-U lost and found. This website is for organizing lost and found items within the community.
 ---
 
 ## Features
