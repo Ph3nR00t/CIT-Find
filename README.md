@@ -2,9 +2,12 @@
 
 ![Project Screenshot](config/public/cit_logo.png)
 
-CIT-FIND is a public Lost & Found board for the CIT-U community. Visitors can browse, search, and report lost or found items without creating an account. A hidden, admin-only login gives authorized staff access to the management dashboard.
+CIT-FIND is an unofficial public Lost & Found website for the CIT-U students. Visitors can browse, search, and report lost or found items without creating an account.
 
-The app is a single Vercel project: static frontend files in `config/public`, serverless API functions in `config/api`, and a MySQL-compatible database with Cloudinary image hosting.
+The app is a single Vercel project: static frontend files in config/public, serverless API functions in config/api, and a MySQL-compatible database with image hosting.
+
+Live site: https://cit-find.vercel.app/
+
 
 #### NOTE: This is not an official website for CIT-U lost and found. This website is for organizing lost and found items within the community.
 ---
@@ -40,15 +43,6 @@ The app is a single Vercel project: static frontend files in `config/public`, se
 | Authentication | JWT stored in an HttpOnly cookie, bcrypt password hashing |
 | Image storage | Cloudinary |
 | Deployment | Vercel |
-
-### Do I need separate backend and frontend projects?
-
-No. This is intentionally a single project:
-
-- `config/public` is the static frontend.
-- `config/api` is the serverless backend.
-- Vercel deploys both from the same repository.
-- There is no separate Express server, database server, or frontend host to maintain.
 
 ---
 
@@ -90,7 +84,6 @@ CIT-FIND
 
 > **Important:** Vercel must be configured with **Root Directory = `config`**. Without that setting, Vercel will look for `package.json` and `api/` in the repository root and the deployment will fail.
 
-`config/vercel.json` sets `outputDirectory` to `public`, so the static site is served from `config/public` while the functions in `config/api` are deployed as serverless endpoints. `cleanUrls` is enabled so pages are served without the `.html` extension, such as `/admin` for `admin.html`.
 
 ---
 
