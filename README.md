@@ -6,7 +6,7 @@ CIT-FIND is an unofficial public Lost & Found website for the CIT-U students. Vi
 
 The app is a single Vercel project: static frontend files in config/public, serverless API functions in config/api, and a MySQL-compatible database with image hosting.
 
-Live site: <a target="_blank">https://cit-find.vercel.app/</a>
+[![Live site](https://img.shields.io/badge/LIVE_SITE-cit--find.vercel.app-800000?style=for-the-badge)](https://cit-find.vercel.app/)
 
 #### NOTE: This is not an official website for CIT-U lost and found. This website is for organizing lost and found items within the community.
 ---
